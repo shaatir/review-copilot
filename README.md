@@ -18,6 +18,16 @@ fixtures → heuristic scorer (+ optional LLM) → draft APPROVE | REJECT | WATC
 
 Dry-run is a hard invariant. There is no auto-approve, no auto-block, and no write to any registrar, wallet, or ChainPatrol list.
 
+## Screenshots
+
+The analyst console on the 42 synthetic fixtures. No API key is required.
+
+![Detection queue with draft decisions](docs/queue.png)
+
+![Evidence card for DET-2401](docs/evidence.png)
+
+![Eval report against golden labels](docs/eval.png)
+
 ## Architecture
 
 ```mermaid
@@ -93,6 +103,8 @@ The heuristic never needs a network or an API key. It scores:
 If `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` is set, the evidence card can ask the LLM to refine the rationale. The model is instructed not to execute anything. If the call fails, the heuristic draft is kept.
 
 ## How to run
+
+Node.js 20.9 or newer (`engines` in `package.json`).
 
 ```bash
 npm install
