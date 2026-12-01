@@ -9,10 +9,12 @@ import type { Brand, Detection, DraftDecision } from "@/lib/types";
 export const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
 
 const SYSTEM = `You are Review Copilot, a dry-run triage assistant for crypto brand-protection analysts.
-You never block, approve, or submit IOCs anywhere. You only refine a draft decision.
-Return compact JSON: {"decision":"APPROVE"|"REJECT"|"WATCHLIST","confidence":0-1,"rationale":"..."}.
+You never block, approve, or submit IOCs anywhere. You only refine the rationale for a heuristic draft.
+Return compact JSON: {"decision":"APPROVE"|"REJECT"|"WATCHLIST","rationale":"..."}.
 APPROVE = recommend adding to a blocklist (malicious). REJECT = dismiss as false positive. WATCHLIST = hold.
-Prefer the heuristic decision unless you see a clear contradiction. Mention that a human remains the decision-maker.`;
+The decision field is advisory. The heuristic verdict stays in force until a human changes it.
+If you agree, write a tighter rationale for that verdict. If you disagree, set decision to your alternative and explain why; the product shows that as a suggestion and does not change the verdict.
+Mention that a human remains the decision-maker.`;
 
 export function isLlmConfigured(): boolean {
   return Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
@@ -59,19 +61,36 @@ export async function refineWithLlm(
     const parsed = openaiKey
       ? await callOpenAi(openaiKey, user)
       : await callAnthropic(anthropicKey as string, user);
+    const rationale = parsed.rationale?.trim() ?? "";
+    const disagrees = Boolean(parsed.decision && parsed.decision !== draft.decision);
 
-    if (!parsed) return draft;
+    if (disagrees && parsed.decision) {
+      return {
+        ...draft,
+        scorer: "heuristic+llm",
+        dryRun: true,
+        llmSuggestion: {
+          decision: parsed.decision,
+          rationale: rationale || "The model proposed a different verdict.",
+        },
+      };
+    }
 
     return {
       ...draft,
-      decision: parsed.decision ?? draft.decision,
-      confidence: clamp(parsed.confidence ?? draft.confidence, 0.45, 0.98),
-      rationale: parsed.rationale || draft.rationale,
+      rationale: rationale || draft.rationale,
       scorer: "heuristic+llm",
       dryRun: true,
     };
-  } catch {
-    return draft;
+  } catch (error) {
+    const malformed = error instanceof LlmCallError && error.kind === "malformed";
+    return {
+      ...draft,
+      dryRun: true,
+      llmFallback: malformed
+        ? "The model response could not be read, so the heuristic draft was kept."
+        : "The model request failed, so the heuristic draft was kept.",
+    };
   }
 }
 
@@ -81,7 +100,14 @@ type LlmJson = {
   rationale?: string;
 };
 
-async function callOpenAi(apiKey: string, user: string): Promise<LlmJson | null> {
+class LlmCallError extends Error {
+  constructor(readonly kind: "http" | "malformed") {
+    super(kind);
+    this.name = "LlmCallError";
+  }
+}
+
+async function callOpenAi(apiKey: string, user: string): Promise<LlmJson> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -98,17 +124,19 @@ async function callOpenAi(apiKey: string, user: string): Promise<LlmJson | null>
       ],
     }),
   });
-  if (!response.ok) return null;
+  if (!response.ok) throw new LlmCallError("http");
   const data = (await response.json()) as {
     choices?: { message?: { content?: string } }[];
   };
-  return safeJson(data.choices?.[0]?.message?.content);
+  const parsed = safeJson(data.choices?.[0]?.message?.content);
+  if (!parsed) throw new LlmCallError("malformed");
+  return parsed;
 }
 
 async function callAnthropic(
   apiKey: string,
   user: string,
-): Promise<LlmJson | null> {
+): Promise<LlmJson> {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -124,12 +152,14 @@ async function callAnthropic(
       messages: [{ role: "user", content: user }],
     }),
   });
-  if (!response.ok) return null;
+  if (!response.ok) throw new LlmCallError("http");
   const data = (await response.json()) as {
     content?: { type: string; text?: string }[];
   };
   const text = data.content?.find((part) => part.type === "text")?.text;
-  return safeJson(text);
+  const parsed = safeJson(text);
+  if (!parsed) throw new LlmCallError("malformed");
+  return parsed;
 }
 
 function safeJson(text: string | undefined): LlmJson | null {
@@ -146,8 +176,4 @@ function safeJson(text: string | undefined): LlmJson | null {
   } catch {
     return null;
   }
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
