@@ -1,5 +1,7 @@
 # Review Copilot
 
+[![CI](https://github.com/shaatir/review-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/shaatir/review-copilot/actions/workflows/ci.yml)
+
 HITL (human-in-the-loop) triage agent for blockchain / crypto **brand-protection** phishing detections.
 
 This is a portfolio demo for ChainPatrol founders (CEO Nikita Varabei, CTO Umar Ahmed). It is **not** a ChainPatrol rebuild. Review Copilot sits in the gap **between detection and blocklist**: an analyst force-multiplier that drafts a decision, never executes one.
