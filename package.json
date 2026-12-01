@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "HITL phishing triage agent for blockchain brand protection (portfolio demo).",
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
