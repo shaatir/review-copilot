@@ -1,5 +1,13 @@
 import type { Brand, Detection, DraftDecision } from "@/lib/types";
 
+/**
+ * Pinned Haiku 4.5 snapshot. `claude-3-5-haiku-latest` is retired and the
+ * Messages call fails, while the UI still treats a set key as ready.
+ * Haiku 4.5 still accepts this request's temperature. Override with ANTHROPIC_MODEL.
+ * Newer `claude-haiku-5-5` rejects temperature, so it is not the drop-in default.
+ */
+export const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
+
 const SYSTEM = `You are Review Copilot, a dry-run triage assistant for crypto brand-protection analysts.
 You never block, approve, or submit IOCs anywhere. You only refine a draft decision.
 Return compact JSON: {"decision":"APPROVE"|"REJECT"|"WATCHLIST","confidence":0-1,"rationale":"..."}.
@@ -109,7 +117,7 @@ async function callAnthropic(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL ?? "claude-3-5-haiku-latest",
+      model: process.env.ANTHROPIC_MODEL ?? DEFAULT_ANTHROPIC_MODEL,
       max_tokens: 400,
       temperature: 0.1,
       system: SYSTEM,

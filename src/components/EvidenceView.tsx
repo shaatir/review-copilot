@@ -329,8 +329,8 @@ export function EvidenceView({
 
           <Container header="Human decision">
             <p className="text-[12px] text-muted">
-              Record a call the way an analyst would. It stays in this browser session
-              and is never submitted to a registrar, wallet, or ChainPatrol.
+              Record a call the way an analyst would. Demo only, stored in this browser.
+              It is never submitted to a registrar, wallet, or ChainPatrol.
             </p>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {(["APPROVE", "WATCHLIST", "REJECT"] as Decision[]).map((value) => (

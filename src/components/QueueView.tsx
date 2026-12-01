@@ -3,7 +3,7 @@
 import { DecisionBadge } from "@/components/DecisionBadge";
 import { Container, PageHeader, StatTile } from "@/components/console";
 import { formatWhen, pct } from "@/lib/format";
-import { useReviews } from "@/lib/reviews";
+import { displayedDecision, useReviews } from "@/lib/reviews";
 import type { Campaign, Decision, TriagedDetection } from "@/lib/types";
 import { Search } from "lucide-react";
 import Link from "next/link";
@@ -40,7 +40,8 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
     const needle = query.trim().toLowerCase();
     return items.filter((item) => {
       if (brand !== "ALL" && item.brand.name !== brand) return false;
-      if (decision !== "ALL" && item.draft.decision !== decision) return false;
+      const shown = displayedDecision(item.draft.decision, reviews[item.id]);
+      if (decision !== "ALL" && shown.decision !== decision) return false;
       if (campaign !== "ALL" && item.campaignId !== campaign) return false;
       if (!needle) return true;
       const hay = [
@@ -55,15 +56,22 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
         .toLowerCase();
       return hay.includes(needle);
     });
-  }, [items, query, brand, decision, campaign]);
+  }, [items, query, brand, decision, campaign, reviews]);
 
-  const stats = {
-    total: items.length,
-    approve: items.filter((item) => item.draft.decision === "APPROVE").length,
-    watch: items.filter((item) => item.draft.decision === "WATCHLIST").length,
-    reject: items.filter((item) => item.draft.decision === "REJECT").length,
-    clusters: campaigns.length,
-  };
+  const stats = useMemo(() => {
+    const count = (value: Decision) =>
+      items.filter(
+        (item) =>
+          displayedDecision(item.draft.decision, reviews[item.id]).decision === value,
+      ).length;
+    return {
+      total: items.length,
+      approve: count("APPROVE"),
+      watch: count("WATCHLIST"),
+      reject: count("REJECT"),
+      clusters: campaigns.length,
+    };
+  }, [items, reviews, campaigns.length]);
 
   const filtersActive =
     query || brand !== "ALL" || decision !== "ALL" || campaign !== "ALL";
@@ -72,7 +80,7 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
     <div className="space-y-4">
       <PageHeader
         title="Detection queue"
-        description="Draft decisions only. Review Copilot never writes a blocklist — it packages evidence so an analyst can."
+        description="Draft decisions only. Review Copilot never writes a blocklist — it packages evidence so an analyst can. Human calls are demo only, stored in this browser, and the tiles below follow that call."
       />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -118,7 +126,7 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
               <select
                 id="queue-decision"
                 name="decision"
-                aria-label="Filter by draft decision"
+                aria-label="Filter by decision"
                 value={decision}
                 onChange={(event) =>
                   setDecision(event.target.value as Decision | "ALL")
@@ -127,7 +135,7 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
               >
                 {DECISIONS.map((value) => (
                   <option key={value} value={value}>
-                    {value === "ALL" ? "All drafts" : value}
+                    {value === "ALL" ? "All decisions" : value}
                   </option>
                 ))}
               </select>
@@ -195,7 +203,7 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
                 <th>Brand</th>
                 <th>Suspicious host</th>
                 <th>Signals</th>
-                <th>Draft</th>
+                <th>Decision</th>
                 <th>Conf.</th>
                 <th>Seen</th>
               </tr>
@@ -224,11 +232,6 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
                             cluster
                           </span>
                         ) : null}
-                        {human ? (
-                          <span className="ml-2 text-[11px] text-muted">
-                            human: {human.decision}
-                          </span>
-                        ) : null}
                       </Link>
                     </td>
                     <td className="text-[12px] text-muted">
@@ -238,7 +241,12 @@ export function QueueView({ items, campaigns, initialCampaign }: QueueViewProps)
                       {item.draft.signals.allowlisted ? " · allowlist" : ""}
                     </td>
                     <td>
-                      <DecisionBadge decision={item.draft.decision} />
+                      <DecisionBadge
+                        decision={
+                          displayedDecision(item.draft.decision, human).decision
+                        }
+                        source={human ? "human" : "draft"}
+                      />
                     </td>
                     <td className="font-mono text-[12px] text-muted">
                       {pct(item.draft.confidence)}

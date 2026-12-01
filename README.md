@@ -9,7 +9,7 @@ fixtures → heuristic scorer (+ optional LLM) → draft APPROVE | REJECT | WATC
                  ↓
           analyst queue + evidence card
                  ↓
-     human records a dry-run call (session only)
+     human records a dry-run call (this browser only)
                  ↓
      optional read-only ChainPatrol asset.check
 ```
@@ -42,7 +42,7 @@ flowchart LR
   B --> H
   H --> Q
   Q --> E
-  E -->|session only| Human
+  E -->|this browser| Human
   E -.->|if CHAINPATROL_API_KEY| CP[ChainPatrol asset.check]
   G --> V
   H --> V
@@ -54,7 +54,7 @@ flowchart LR
 | Data | Typed fixtures in `src/data/` (JSON-serializable, no database) |
 | Agent | Deterministic heuristic in TypeScript; optional OpenAI / Anthropic rationale refine |
 | Enrichment | Optional `POST https://app.chainpatrol.io/api/v2/asset/check` |
-| Persistence | None. Human calls live in `sessionStorage` for the demo |
+| Persistence | Human calls are demo only, stored in this browser (`localStorage`) |
 | UI | AWS Console–inspired analyst shell (Tailwind). Dark header, left nav, dense tables |
 
 ### Analyst console
@@ -116,7 +116,7 @@ Copy `.env.example` to `.env.local`. **Do not commit secrets.**
 | Variable | Effect if set |
 | --- | --- |
 | `OPENAI_API_KEY` | Evidence card “Refine rationale with LLM” |
-| `ANTHROPIC_API_KEY` | Same, used only when OpenAI is unset |
+| `ANTHROPIC_API_KEY` | Same, used only when OpenAI is unset. Default model is `claude-haiku-4-5-20251001`; override with `ANTHROPIC_MODEL` |
 | `CHAINPATROL_API_KEY` | Read-only `asset.check` for the suspicious host |
 
 Without keys, the header shows `LLM off` and `ChainPatrol offline`. Queue, evidence cards, clusters, and eval still work.
@@ -133,7 +133,7 @@ The integration is **read-only**. Review Copilot never calls report/submit endpo
 
 1. **Open the queue.** Forty-two synthetic detections across Acme Wallet, Nova Exchange, and Helix Protocol. The dark header should say **Dry-run only**; the left nav lists Queue, Campaigns, Eval, and About.
 2. **Filter the Acme drain · Sept cluster** (toolbar chips, or Campaigns → cluster name). Five lookalike hosts, one HTML kit (`wallet-connect-drainer-v3`), one shared drain. This is the campaign force-multiplier story: one payout address, many skins.
-3. **Open `DET-2401` (`acme-wallet-connect.xyz`).** Console detail page: key-value summary, side-by-side suspicious vs official, IOCs, lookalike / WHOIS stub / kit / visual / shared drain, draft **APPROVE** with a checklist and rationale. Record a human call — it stays in session storage.
+3. **Open `DET-2401` (`acme-wallet-connect.xyz`).** Console detail page: key-value summary, side-by-side suspicious vs official, IOCs, lookalike / WHOIS stub / kit / visual / shared drain, draft **APPROVE** with a checklist and rationale. Record a human call — demo only, stored in this browser. The queue tiles, decision filter, and badges then show that call, marked human.
 4. **Open `DET-2413` (`docs.acmewallet.io`).** Allowlisted official docs. Draft **REJECT**. Same agent, opposite call — this is the false-positive discipline.
 5. **Open the Nova cluster, then `DET-2420` (`nova.exchange-secure.com`).** Host-trick: the registrable domain is `exchange-secure.com`, not `nova.exchange`. Same login-clone kit.
 6. **Open Eval.** Precision / recall of drafts vs golden labels. Mismatches, if any, are the point of the panel — the scorer is measured, not trusted blindly.
