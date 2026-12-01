@@ -88,7 +88,7 @@ The heuristic never needs a network or an API key. It scores:
 5. **Shared drain address** and campaign size
 6. **Brand allowlist** (strong REJECT)
 
-If `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` is set, the evidence card can ask the LLM to refine the rationale. The model is instructed not to execute anything. If the call fails, the heuristic draft is kept.
+If `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` is set, the evidence card can ask the LLM to refine the rationale. The model is instructed not to execute anything. The heuristic verdict stays in place. If the model names a different verdict, the card shows that as a suggestion and does not change the decision. If the call fails or the response cannot be read, the heuristic draft is kept and the card says it fell back.
 
 ## How to run
 

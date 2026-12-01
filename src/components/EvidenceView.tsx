@@ -72,10 +72,7 @@ export function EvidenceView({
         body: JSON.stringify({ detectionId: item.id, llm: true }),
       });
       const data = (await response.json()) as { draft?: DraftDecision };
-      if (data.draft) {
-        setDraft(data.draft);
-        if (!human) setChoiceOverride(data.draft.decision);
-      }
+      if (data.draft) setDraft(data.draft);
     } finally {
       setRefining(false);
     }
@@ -325,6 +322,21 @@ export function EvidenceView({
                 "LLM refine unavailable (no API key)"
               )}
             </Button>
+            {draft.llmSuggestion ? (
+              <div className="mt-3 border border-watch/40 bg-watch-dim px-3 py-2 text-[12px] leading-5 text-ink">
+                <div className="font-bold text-watch">
+                  Model suggestion: {draft.llmSuggestion.decision}
+                </div>
+                <p className="mt-1">
+                  The draft verdict was not changed. {draft.llmSuggestion.rationale}
+                </p>
+              </div>
+            ) : null}
+            {draft.llmFallback ? (
+              <p className="mt-3 border border-line bg-row-alt px-3 py-2 text-[12px] leading-5 text-ink">
+                <span className="font-bold">Heuristic fallback.</span> {draft.llmFallback}
+              </p>
+            ) : null}
           </Container>
 
           <Container header="Human decision">

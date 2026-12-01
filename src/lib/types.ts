@@ -91,6 +91,13 @@ export type DraftDecision = {
   signals: AgentSignals;
   scorer: "heuristic" | "heuristic+llm";
   dryRun: true;
+  /** Model named a different verdict. `decision` is still the heuristic call. */
+  llmSuggestion?: {
+    decision: Decision;
+    rationale: string;
+  };
+  /** Refine was attempted and the heuristic draft was kept as-is. */
+  llmFallback?: string;
 };
 
 export type TriagedDetection = Detection & {
